@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/login.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:math';
+
+String generarIdOchoDigitos() {
+  final random = Random.secure();
+  final numero = 10000000 + random.nextInt(90000000);
+  return numero.toString(); // Siempre 8 dígitos, ej: "48291037"
+}
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -52,6 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await Supabase.instance.client.from('usuario').insert({
         'nombre': nombre,
         'correo': correo,
+        'contraseña': contrasena,
       });
 
       if (!mounted) return;

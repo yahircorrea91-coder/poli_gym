@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/form_screen.dart';
 import 'package:flutter_application_1/login.dart';
+import 'package:flutter_application_1/user_messages_screen.dart';
 
 class MembershipScreen extends StatelessWidget {
   const MembershipScreen({super.key});
@@ -42,13 +43,28 @@ class MembershipScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.purple,
-                          borderRadius: BorderRadius.circular(4),
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const UserMessagesScreen(),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.purple,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Icon(
+                            Icons.mark_email_unread_outlined,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
-                        child: const Icon(Icons.fitness_center, color: Colors.white, size: 20),
                       ),
                       const SizedBox(width: 8),
                       const Text(
@@ -73,7 +89,10 @@ class MembershipScreen extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.home, size: 16, color: Colors.black),
-                    label: const Text('INICIO', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    label: const Text(
+                      'INICIO',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -99,7 +118,8 @@ class MembershipScreen extends StatelessWidget {
                       context: context,
                       badgeTitle: 'Plan Básico',
                       priceText: 'A Solo \$120, A La Quincena',
-                      featuresText: 'Acceso limitado a equipo\n\n¡Primera Quincena, totalmente gratis!',
+                      featuresText:
+                          'Acceso limitado a equipo\n\n¡Primera Quincena, totalmente gratis!',
                       footerNote: '*Los pagos se realizan en la sucursal*',
                     ),
                     const SizedBox(height: 20),
@@ -107,7 +127,8 @@ class MembershipScreen extends StatelessWidget {
                       context: context,
                       badgeTitle: 'Plan Premium',
                       priceText: 'A Solo \$250, A La Quincena',
-                      featuresText: 'Acceso total al Gimnasio, y al equipo\n\n¡Primera Quincena, totalmente gratis!',
+                      featuresText:
+                          'Acceso total al Gimnasio, y al equipo\n\n¡Primera Quincena, totalmente gratis!',
                       footerNote: '*Los pagos se realizan en la sucursal*',
                     ),
                     const SizedBox(height: 20),
@@ -133,13 +154,33 @@ class MembershipScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.email, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Email: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
-                      Text('poligym@gmail.com', style: TextStyle(color: Colors.white, fontSize: 11)),
+                      Text(
+                        'Email: ',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                      Text(
+                        'poligym@gmail.com',
+                        style: TextStyle(color: Colors.white, fontSize: 11),
+                      ),
                       SizedBox(width: 15),
                       Icon(Icons.phone, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Telefono: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
-                      Text('(123) 456-7890', style: TextStyle(color: Colors.white, fontSize: 11)),
+                      Text(
+                        'Telefono: ',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                      Text(
+                        '(123) 456-7890',
+                        style: TextStyle(color: Colors.white, fontSize: 11),
+                      ),
                     ],
                   ),
                   SizedBox(height: 6),
@@ -148,7 +189,14 @@ class MembershipScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.location_on, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Ubicación: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      Text(
+                        'Ubicación: ',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                       Text(
                         'Carretera Vergel #001, 35030, Gómez Palacio, Dgo.',
                         style: TextStyle(color: Colors.white, fontSize: 10),
@@ -221,7 +269,10 @@ class MembershipScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFFCC00),
                         foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),

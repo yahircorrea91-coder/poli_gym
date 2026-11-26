@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/home_screen.dart';
 import 'package:flutter_application_1/register_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminSession {
   static bool esAdmin = false;
@@ -41,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _iniciarSesion() {
+  Future<void> _iniciarSesion() async {
     final correo = _correoController.text.trim().toLowerCase();
     final contra = _contraController.text.trim();
 
@@ -76,12 +77,36 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const AdminHomeScreen()),
         (route) => false,
       );
-    } else {
+      return;
+    }
+
+    try {
+      final usuario = await Supabase.instance.client
+          .from('usuario')
+          .select()
+          .eq('correo', correo)
+          .eq('contraseña', contra)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (usuario == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Correo no registrado o contraseña incorrecta')),
+        );
+        return;
+      }
+
       AdminSession.cerrarSesion();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bienvenido usuario: $correo')),
+        SnackBar(content: Text('Bienvenido ${usuario['nombre']}')),
       );
       Navigator.pushReplacementNamed(context, '/membresias');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al iniciar sesión: $e')),
+      );
     }
   }
 
