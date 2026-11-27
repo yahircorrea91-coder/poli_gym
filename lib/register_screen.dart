@@ -1,7 +1,9 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/login.dart';
+import 'package:flutter_application_1/mensajes_service.dart';
+import 'package:flutter_application_1/usuarios_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:math';
 
 String generarIdOchoDigitos() {
   final random = Random.secure();
@@ -56,15 +58,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     try {
-      await Supabase.instance.client.from('usuario').insert({
-        'nombre': nombre,
-        'correo': correo,
-        'contraseña': contrasena,
-      });
+      String idGenerado = '';
+      bool insertado = false;
+
+      for (int intento = 0; intento < 5; intento++) {
+        idGenerado = generarIdOchoDigitos();
+
+        try {
+          await Supabase.instance.client.from('usuario').insert({
+            'id': int.parse(idGenerado),
+            'nombre': nombre,
+            'correo': correo,
+            'contraseña': contrasena,
+          });
+          insertado = true;
+          break;
+        } on PostgrestException catch (e) {
+          if (e.code == '23505') {
+            continue;
+          }
+          rethrow;
+        }
+      }
+
+      if (!insertado) {
+        throw Exception('No se pudo asignar un ID único de 8 dígitos.');
+      }
+
+      UsuariosService.registrarUsuarioInicial(
+        id: idGenerado,
+        nombre: nombre,
+        correo: correo,
+      );
+
+      MensajesService.enviarBienvenidaPrimeraVez(
+        nombre: nombre,
+        idUsuario: idGenerado,
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('¡Socio registrado! Ahora inicia sesión')),
+        SnackBar(content: Text('¡Socio registrado! Tu ID es $idGenerado')),
       );
 
       Navigator.pushReplacement(

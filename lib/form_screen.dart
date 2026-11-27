@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/membership_data_screen.dart';
 
-class FormScreen extends StatelessWidget {
+class FormScreen extends StatefulWidget {
   final String? planSeleccionado;
 
   const FormScreen({super.key, this.planSeleccionado});
 
   @override
+  State<FormScreen> createState() => _FormScreenState();
+}
+
+class _FormScreenState extends State<FormScreen> {
+  final _nombreController = TextEditingController();
+  final _pesoController = TextEditingController();
+  final _correoController = TextEditingController();
+  final _estaturaController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _pesoController.dispose();
+    _correoController.dispose();
+    _estaturaController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF707070), // Fondo gris oscuro característico
+      backgroundColor: const Color(0xFF707070),
       body: SafeArea(
         child: Column(
           children: [
-            // Barra superior (Header)
             Container(
               color: Colors.black,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -33,7 +52,7 @@ class FormScreen extends StatelessWidget {
                       const Text(
                         'POLI GYM',
                         style: TextStyle(
-                          color: Color(0xFFFF6600), // Naranja brillante
+                          color: Color(0xFFFF6600),
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
@@ -52,20 +71,21 @@ class FormScreen extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.home, size: 16, color: Colors.black),
-                    label: const Text('INICIO', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    label: const Text(
+                      'INICIO',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
                   ),
                 ],
               ),
             ),
-
-            // Contenido principal (Formulario)
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24.0),
                 child: Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFB5B5B5), // Tarjeta gris clara central
+                    color: const Color(0xFFB5B5B5),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: Colors.black45, width: 1),
                   ),
@@ -83,6 +103,7 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       TextField(
+                        controller: _nombreController,
                         decoration: InputDecoration(
                           hintText: 'FULANITO',
                           hintStyle: const TextStyle(fontSize: 12, color: Colors.black54),
@@ -109,9 +130,10 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       TextField(
+                        controller: _pesoController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          hintText: 'FULANITO', 
+                          hintText: '(kg)',
                           hintStyle: const TextStyle(fontSize: 12, color: Colors.black54),
                           prefixIcon: const Icon(Icons.fitness_center_outlined, size: 16, color: Colors.black54),
                           filled: true,
@@ -125,6 +147,7 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
+                      // Campo 3: Correo Electrónico
                       const Text(
                         'CORREO ELECTRONICO',
                         style: TextStyle(
@@ -135,6 +158,7 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       TextField(
+                        controller: _correoController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           hintText: 'Ejemplo@gmail.com',
@@ -151,6 +175,7 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
+                      // Campo 4: Estatura
                       const Text(
                         'ESTATURA',
                         style: TextStyle(
@@ -161,6 +186,7 @@ class FormScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       TextField(
+                        controller: _estaturaController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           hintText: '(cm)',
@@ -182,9 +208,38 @@ class FormScreen extends StatelessWidget {
                           width: double.infinity,
                           child: ElevatedButton(
                             onPressed: () {
+                              final nombre = _nombreController.text.trim();
+                              final peso = _pesoController.text.trim();
+                              final correo = _correoController.text.trim();
+                              final estatura = _estaturaController.text.trim();
+
+                              if (nombre.isEmpty ||
+                                  peso.isEmpty ||
+                                  correo.isEmpty ||
+                                  estatura.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Completa todos los campos antes de ver planes'),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MembershipDataScreen(
+                                    nombre: nombre,
+                                    peso: peso,
+                                    estatura: estatura,
+                                    correo: correo,
+                                    planSeleccionado: widget.planSeleccionado,
+                                  ),
+                                ),
+                              );
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFFCC00), 
+                              backgroundColor: const Color(0xFFFFCC00),
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),
@@ -206,6 +261,7 @@ class FormScreen extends StatelessWidget {
                 ),
               ),
             ),
+
             Container(
               padding: const EdgeInsets.all(12.0),
               color: Colors.black.withOpacity(0.8),
@@ -216,12 +272,18 @@ class FormScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.email, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Email: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      Text(
+                        'Email: ',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                      ),
                       Text('poligym@gmail.com', style: TextStyle(color: Colors.white, fontSize: 11)),
                       SizedBox(width: 15),
                       Icon(Icons.phone, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Telefono: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      Text(
+                        'Telefono: ',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                      ),
                       Text('(123) 456-7890', style: TextStyle(color: Colors.white, fontSize: 11)),
                     ],
                   ),
@@ -231,8 +293,14 @@ class FormScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.location_on, color: Colors.white, size: 14),
                       SizedBox(width: 4),
-                      Text('Ubicación: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
-                      Text('Carretera Vergel #001, 35030, Gómez Palacio, Dgo.', style: TextStyle(color: Colors.white, fontSize: 10)),
+                      Text(
+                        'Ubicación: ',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                      ),
+                      Text(
+                        'Carretera Vergel #001, 35030, Gómez Palacio, Dgo.',
+                        style: TextStyle(color: Colors.white, fontSize: 10),
+                      ),
                     ],
                   ),
                 ],
