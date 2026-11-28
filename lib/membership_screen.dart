@@ -1,7 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/form_screen.dart';
+import 'package:flutter_application_1/home_screen.dart';
 import 'package:flutter_application_1/login.dart';
 import 'package:flutter_application_1/user_messages_screen.dart';
+import 'package:flutter_application_1/widgets/footer_contacto.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Guardar en: lib/membership_screen.dart
+class _Plan {
+  final String nombre;
+  final int precio;
+  final String beneficios;
+
+  const _Plan({
+    required this.nombre,
+    required this.precio,
+    required this.beneficios,
+  });
+}
+
+const List<_Plan> _planes = [
+  _Plan(
+    nombre: 'Plan Básico',
+    precio: 120,
+    beneficios:
+        'Acceso limitado a equipo\n\n¡Primera Quincena, totalmente gratis!',
+  ),
+  _Plan(
+    nombre: 'Plan Premium',
+    precio: 250,
+    beneficios:
+        'Acceso total al Gimnasio, y al equipo\n\n¡Primera Quincena, totalmente gratis!',
+  ),
+  _Plan(
+    nombre: 'Plan V.I.P.',
+    precio: 380,
+    beneficios:
+        'Acceso total a todos los servicios del Gimnasio\ny un boleto para participar en rifas quincenales\n\n¡Primera Quincena, a solo \$120!',
+  ),
+];
 
 class MembershipScreen extends StatelessWidget {
   const MembershipScreen({super.key});
@@ -15,19 +52,51 @@ class MembershipScreen extends StatelessWidget {
     );
   }
 
+  // Antes hacía Navigator.pop, y como esta pantalla es la única de la pila
+  // (se llega con pushReplacementNamed) la app quedaba en negro.
+  void _irAInicio(BuildContext context) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const HomeScreen()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _cerrarSesion(BuildContext context) async {
+    await Supabase.instance.client.auth.signOut();
+    AdminSession.cerrarSesion();
+    if (!context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const HomeScreen()),
+      (route) => false,
+    );
+  }
+
+  void _redirigir(BuildContext context, Widget pantalla) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => pantalla),
+          (route) => false,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Admin: va a su panel
     if (AdminSession.esAdmin) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const AdminHomeScreen()),
-            (route) => false,
-          );
-        }
-      });
-      return const SizedBox.shrink();
+      _redirigir(context, const AdminHomeScreen());
+      return const Scaffold(body: SizedBox.shrink());
+    }
+
+    // Sin sesión: va al login
+    if (Supabase.instance.client.auth.currentSession == null) {
+      _redirigir(context, const LoginScreen());
+      return const Scaffold(body: SizedBox.shrink());
     }
 
     return Scaffold(
@@ -43,26 +112,30 @@ class MembershipScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const UserMessagesScreen(),
+                      Tooltip(
+                        message: 'Mensajes',
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const UserMessagesScreen(),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(4),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.purple,
+                              borderRadius: BorderRadius.circular(4),
                             ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.purple,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Icon(
-                            Icons.mark_email_unread_outlined,
-                            color: Colors.white,
-                            size: 20,
+                            child: const Icon(
+                              Icons.mark_email_unread_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                         ),
                       ),
@@ -70,29 +143,44 @@ class MembershipScreen extends StatelessWidget {
                       const Text(
                         'POLI GYM',
                         style: TextStyle(
-                          color: Color(0xFFFF6600), // Naranja brillante
+                          color: Color(0xFFFF6600),
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
                       ),
                     ],
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                  Row(
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => _irAInicio(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        icon: const Icon(Icons.home,
+                            size: 16, color: Colors.black),
+                        label: const Text(
+                          'INICIO',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.home, size: 16, color: Colors.black),
-                    label: const Text(
-                      'INICIO',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'Cerrar sesión',
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _cerrarSesion(context),
+                          icon: const Icon(Icons.logout,
+                              color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -104,7 +192,7 @@ class MembershipScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 10),
                     const Text(
-                      'Membresias',
+                      'Membresías',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 22,
@@ -112,117 +200,26 @@ class MembershipScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-
-                    // Tarjeta 1: Plan Básico
-                    _buildMembershipCard(
-                      context: context,
-                      badgeTitle: 'Plan Básico',
-                      priceText: 'A Solo \$120, A La Quincena',
-                      featuresText:
-                          'Acceso limitado a equipo\n\n¡Primera Quincena, totalmente gratis!',
-                      footerNote: '*Los pagos se realizan en la sucursal*',
-                    ),
-                    const SizedBox(height: 20),
-                    _buildMembershipCard(
-                      context: context,
-                      badgeTitle: 'Plan Premium',
-                      priceText: 'A Solo \$250, A La Quincena',
-                      featuresText:
-                          'Acceso total al Gimnasio, y al equipo\n\n¡Primera Quincena, totalmente gratis!',
-                      footerNote: '*Los pagos se realizan en la sucursal*',
-                    ),
-                    const SizedBox(height: 20),
-                    _buildMembershipCard(
-                      context: context,
-                      badgeTitle: 'Plan V.I.P.',
-                      priceText: 'A Solo \$380, A La Quincena',
-                      featuresText:
-                          'Acceso Total a todos los servicios del Gimnasio\ny un boleto a participar a rifas a Quincenales\n¡Primera Quincena, A Solo \$120;',
-                      footerNote: '*Los pagos se realizan en la sucursal*',
-                    ),
+                    for (final plan in _planes) ...[
+                      _buildMembershipCard(context, plan),
+                      const SizedBox(height: 20),
+                    ],
                   ],
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(12.0),
-              color: Colors.black.withOpacity(0.8),
-              child: const Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.email, color: Colors.white, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'Email: ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      Text(
-                        'poligym@gmail.com',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
-                      ),
-                      SizedBox(width: 15),
-                      Icon(Icons.phone, color: Colors.white, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'Telefono: ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      Text(
-                        '(123) 456-7890',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.location_on, color: Colors.white, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'Ubicación: ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      Text(
-                        'Carretera Vergel #001, 35030, Gómez Palacio, Dgo.',
-                        style: TextStyle(color: Colors.white, fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            const FooterContacto(),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMembershipCard({
-    required BuildContext context,
-    required String badgeTitle,
-    required String priceText,
-    required String featuresText,
-    required String footerNote,
-  }) {
+  Widget _buildMembershipCard(BuildContext context, _Plan plan) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFB5B5B5), // Fondo gris claro de la tarjeta
+        color: const Color(0xFFB5B5B5),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.black45, width: 1),
       ),
@@ -234,7 +231,7 @@ class MembershipScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  priceText,
+                  'A Solo \$${plan.precio}, A La Quincena',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -244,7 +241,7 @@ class MembershipScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  featuresText,
+                  plan.beneficios,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -254,18 +251,20 @@ class MembershipScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      footerNote,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontStyle: FontStyle.italic,
-                        color: Colors.black54,
+                    const Expanded(
+                      child: Text(
+                        '*Los pagos se realizan en la sucursal*',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontStyle: FontStyle.italic,
+                          color: Colors.black54,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     ElevatedButton(
-                      onPressed: () => _irAFormulario(context, badgeTitle),
+                      onPressed: () => _irAFormulario(context, plan.nombre),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFFCC00),
                         foregroundColor: Colors.black,
@@ -305,7 +304,7 @@ class MembershipScreen extends StatelessWidget {
                 border: Border.all(color: Colors.black45, width: 0.5),
               ),
               child: Text(
-                badgeTitle,
+                plan.nombre,
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,

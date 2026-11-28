@@ -2,9 +2,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/login.dart';
 import 'package:flutter_application_1/mensajes_service.dart';
-import 'package:flutter_application_1/usuarios_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Guardar en: lib/register_screen.dart
 String generarIdOchoDigitos() {
   final random = Random.secure();
   final numero = 10000000 + random.nextInt(90000000);
@@ -22,6 +22,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nombreController = TextEditingController();
   final _correoController = TextEditingController();
   final _contrasenaController = TextEditingController();
+  bool _cargando = false;
+  bool _verContra = false;
 
   @override
   void dispose() {
@@ -31,51 +33,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _mostrarMensaje(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
   Future<void> _registrarUsuario() async {
+    if (_cargando) return;
+
     final nombre = _nombreController.text.trim();
     final correo = _correoController.text.trim().toLowerCase();
-    final contrasena = _contrasenaController.text.trim();
+    final contrasena = _contrasenaController.text; // sin trim
 
     if (nombre.isEmpty || correo.isEmpty || contrasena.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor completa todos los campos')),
-      );
+      _mostrarMensaje('Por favor completa todos los campos');
       return;
     }
 
-    if (!correo.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ese correo no se ve bien')),
-      );
+    final correoValido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo);
+    if (!correoValido) {
+      _mostrarMensaje('Ese correo no se ve bien');
       return;
     }
 
     if (contrasena.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('La contraseña debe tener mínimo 6 caracteres')),
-      );
+      _mostrarMensaje('La contraseña debe tener mínimo 6 caracteres');
       return;
     }
 
+    setState(() => _cargando = true);
+    final supabase = Supabase.instance.client;
+
     try {
+      // 1. Crear el usuario en Supabase Auth (contraseña cifrada)
+      final res = await supabase.auth.signUp(
+        email: correo,
+        password: contrasena,
+        data: {'nombre': nombre},
+      );
+
+      final user = res.user;
+      if (user == null || res.session == null) {
+        throw Exception(
+          'Sin sesión tras signUp. ¿Está activada la confirmación de correo?',
+        );
+      }
+
+      // 2. Crear el perfil con ID de socio único de 8 dígitos
       String idGenerado = '';
       bool insertado = false;
 
       for (int intento = 0; intento < 5; intento++) {
         idGenerado = generarIdOchoDigitos();
-
         try {
-          await Supabase.instance.client.from('usuario').insert({
+          await supabase.from('usuario').insert({
             'id': int.parse(idGenerado),
+            'auth_id': user.id,
             'nombre': nombre,
             'correo': correo,
-            'contraseña': contrasena,
+            // ya no se guarda la contraseña aquí
           });
           insertado = true;
           break;
         } on PostgrestException catch (e) {
-          if (e.code == '23505') {
-            continue;
+          // 23505 = valor repetido. Solo reintentamos si fue el ID (pkey);
+          // si fue el correo, el error se muestra y no se reintenta.
+          if (e.code == '23505' && e.message.contains('pkey')) {
+            continue; // ID repetido, reintenta
           }
           rethrow;
         }
@@ -85,31 +108,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
         throw Exception('No se pudo asignar un ID único de 8 dígitos.');
       }
 
-      UsuariosService.registrarUsuarioInicial(
-        id: idGenerado,
-        nombre: nombre,
-        correo: correo,
-      );
-
-      MensajesService.enviarBienvenidaPrimeraVez(
-        nombre: nombre,
-        idUsuario: idGenerado,
-      );
+      // 3. Mensaje de bienvenida: no debe romper el registro si falla
+      try {
+        await MensajesService.enviarBienvenidaPrimeraVez(
+          nombre: nombre,
+          idUsuario: idGenerado,
+        );
+      } catch (e) {
+        debugPrint('Error al enviar bienvenida: $e');
+      }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('¡Socio registrado! Tu ID es $idGenerado')),
-      );
+      _mostrarMensaje('¡Socio registrado! Tu ID es $idGenerado');
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
+      // signUp ya dejó la sesión abierta, así que vamos directo a membresías
+      Navigator.pushReplacementNamed(context, '/membresias');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      final msg = e.message.toLowerCase();
+      if (msg.contains('already registered')) {
+        _mostrarMensaje('Ese correo ya está registrado');
+      } else if (msg.contains('password')) {
+        _mostrarMensaje('La contraseña no cumple los requisitos');
+      } else {
+        _mostrarMensaje('No se pudo crear la cuenta. Intenta de nuevo');
+      }
+      debugPrint('AuthException registro: ${e.message}');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al registrar: $e')),
-      );
+      _mostrarMensaje(
+          'Error al registrar. Revisa tu conexión e intenta de nuevo');
+      debugPrint('Error registro: $e');
+    } finally {
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
@@ -187,13 +218,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 20),
               TextField(
                 controller: _contrasenaController,
-                obscureText: true,
+                obscureText: !_verContra,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'CONTRASEÑA',
                   labelStyle: const TextStyle(color: Colors.grey),
                   filled: true,
                   fillColor: Colors.black26,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _verContra
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () => setState(() => _verContra = !_verContra),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -203,7 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _registrarUsuario,
+                  onPressed: _cargando ? null : _registrarUsuario,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFFFC107),
                     foregroundColor: Colors.black,
@@ -212,10 +252,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  child: const Text(
-                    "Registrarme",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
+                  child: _cargando
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : const Text(
+                          "Registrarme",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
                 ),
               ),
             ],
